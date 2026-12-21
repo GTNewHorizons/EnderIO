@@ -2,7 +2,8 @@ package crazypants.enderio.nei;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +18,6 @@ import org.lwjgl.opengl.GL11;
 import com.enderio.core.common.util.FluidUtil;
 
 import codechicken.lib.gui.GuiDraw;
-import codechicken.nei.ItemStackMap;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import crazypants.enderio.gui.GuiContainerBaseEIO;
@@ -47,6 +47,11 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
     }
 
     @Override
+    public Object getRecipeGroupId(int recipe) {
+        return ((InnerVatRecipe) arecipes.get(recipe)).groupId;
+    }
+
+    @Override
     public Class<? extends GuiContainer> getGuiClass() {
         return GuiVat.class;
     }
@@ -72,9 +77,7 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         } else if (outputId.equals("EnderIOVat") && getClass() == VatRecipeHandler.class) {
             List<IRecipe> recipes = VatRecipeManager.getInstance().getRecipes();
             for (IRecipe recipe : recipes) {
-                FluidStack output = recipe.getOutputs()[0].getFluidOutput();
-                InnerVatRecipe res = new InnerVatRecipe(recipe.getEnergyRequired(), recipe.getInputs(), output);
-                arecipes.add(res);
+                arecipes.addAll(createRecipes(recipe));
             }
         } else {
             super.loadCraftingRecipes(outputId, results);
@@ -94,8 +97,7 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         for (IRecipe recipe : recipes) {
             FluidStack output = recipe.getOutputs()[0].getFluidOutput();
             if (output.isFluidEqual(result)) {
-                InnerVatRecipe res = new InnerVatRecipe(recipe.getEnergyRequired(), recipe.getInputs(), output);
-                arecipes.add(res);
+                arecipes.addAll(createRecipes(recipe));
             }
         }
     }
@@ -119,10 +121,12 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         List<IRecipe> recipes = VatRecipeManager.getInstance().getRecipes();
         for (IRecipe recipe : recipes) {
             if (recipe.isValidInput(0, ingredient) || recipe.isValidInput(1, ingredient)) {
-                FluidStack output = recipe.getOutputs()[0].getFluidOutput();
-                InnerVatRecipe res = new InnerVatRecipe(recipe.getEnergyRequired(), recipe.getInputs(), output);
-                res.setIngredientPermutation(res.inputs, ingredient);
-                arecipes.add(res);
+                for (InnerVatRecipe res : createRecipes(recipe)) {
+                    if (res.contains(res.inputs, ingredient)) {
+                        res.setIngredientPermutation(res.inputs, ingredient);
+                        arecipes.add(res);
+                    }
+                }
             }
         }
     }
@@ -131,9 +135,7 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         List<IRecipe> recipes = VatRecipeManager.getInstance().getRecipes();
         for (IRecipe recipe : recipes) {
             if (recipe.isValidInput(ingredient)) {
-                FluidStack output = recipe.getOutputs()[0].getFluidOutput();
-                InnerVatRecipe res = new InnerVatRecipe(recipe.getEnergyRequired(), recipe.getInputs(), output);
-                arecipes.add(res);
+                arecipes.addAll(createRecipes(recipe));
             }
         }
     }
@@ -152,8 +154,8 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         String energyString = PowerDisplayUtil.formatPower(rec.energy) + " " + PowerDisplayUtil.abrevation();
         GuiDraw.drawStringC(energyString, 86, 54, ColorUtils.neiEnergyString.getColor(), false);
 
-        drawMultiplier(rec.firstStack, rec.getFirstItemMultiplier());
-        drawMultiplier(rec.secondStack, rec.getSecondItemMultiplier());
+        drawMultiplier(rec.firstStack, rec.firstMultiplier);
+        drawMultiplier(rec.secondStack, rec.secondMultiplier);
     }
 
     private static void drawMultiplier(PositionedStack stack, float multiplier) {
@@ -179,22 +181,66 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         return result;
     }
 
+    private List<InnerVatRecipe> createRecipes(IRecipe recipe) {
+        final Map<Float, List<ItemStack>> firstGroups = new LinkedHashMap<>();
+        final Map<Float, List<ItemStack>> secondGroups = new LinkedHashMap<>();
+        FluidStack inFluid = null;
+        float fluidMultiplier = 1f;
+
+        for (RecipeInput input : recipe.getInputs()) {
+            if (input.getInput() != null) {
+                if (input.getSlotNumber() == 0) {
+                    firstGroups.computeIfAbsent(input.getMulitplier(), k -> new ArrayList<>()).addAll(getInputs(input));
+                } else if (input.getSlotNumber() == 1) {
+                    secondGroups.computeIfAbsent(input.getMulitplier(), k -> new ArrayList<>())
+                            .addAll(getInputs(input));
+                }
+            } else if (input.getFluidInput() != null) {
+                inFluid = input.getFluidInput();
+                fluidMultiplier = input.getMulitplier();
+            }
+        }
+
+        if (firstGroups.isEmpty()) {
+            firstGroups.put(1f, Collections.emptyList());
+        }
+
+        if (secondGroups.isEmpty()) {
+            secondGroups.put(1f, Collections.emptyList());
+        }
+
+        final FluidStack result = recipe.getOutputs()[0].getFluidOutput();
+        final List<InnerVatRecipe> recipes = new ArrayList<>();
+
+        for (Map.Entry<Float, List<ItemStack>> first : firstGroups.entrySet()) {
+            for (Map.Entry<Float, List<ItemStack>> second : secondGroups.entrySet()) {
+                recipes.add(
+                        new InnerVatRecipe(
+                                recipe,
+                                recipe.getEnergyRequired(),
+                                first.getValue(),
+                                first.getKey(),
+                                second.getValue(),
+                                second.getKey(),
+                                inFluid,
+                                fluidMultiplier,
+                                result));
+            }
+        }
+
+        return recipes;
+    }
+
     public class InnerVatRecipe extends TemplateRecipeHandler.CachedRecipe {
 
         private final List<PositionedStack> inputs = new ArrayList<>();
-        private final ItemStackMap<Float> firstItemMultiplier = new ItemStackMap<>();
-        private final ItemStackMap<Float> secondItemMultiplier = new ItemStackMap<>();
-        private final Map<FluidStack, Float> fluidMultiplier = new HashMap<>();
-        private final FluidStack resultFluid;
+        private final PositionedStack result;
+        private final Object groupId;
         private final int energy;
-        private FluidStack inFluid;
+        private final float firstMultiplier;
+        private final float secondMultiplier;
         private PositionedStack firstStack;
         private PositionedStack secondStack;
-
-        private int inTankIndex = -1;
-        private int lastInputAmount;
-        private PositionedStack resultTank;
-        private int lastResultAmount;
 
         public int getEnergy() {
             return energy;
@@ -202,106 +248,49 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
 
         @Override
         public List<PositionedStack> getIngredients() {
-            if (this.inTankIndex >= 0) {
-                int amount = getInputFluidAmount();
-                if (amount != this.lastInputAmount) {
-                    this.lastInputAmount = amount;
-                    this.inputs.set(this.inTankIndex, createTank(new FluidStack(this.inFluid, amount), 25, 1));
-                }
-            }
             return this.inputs;
-        }
-
-        public int getInputFluidAmount() {
-            return (int) Math
-                    .round(FluidContainerRegistry.BUCKET_VOLUME * getFirstItemMultiplier() * getSecondItemMultiplier());
-        }
-
-        public int getResultFluidAmount() {
-            return (int) Math.round(
-                    FluidContainerRegistry.BUCKET_VOLUME * getFirstItemMultiplier()
-                            * getSecondItemMultiplier()
-                            * getFluidMultiplier());
-        }
-
-        public float getFirstItemMultiplier() {
-            return this.firstStack == null ? 1f : this.firstItemMultiplier.getOrDefault(this.firstStack.item, 1f);
-        }
-
-        public float getSecondItemMultiplier() {
-            return this.secondStack == null ? 1f : this.secondItemMultiplier.getOrDefault(this.secondStack.item, 1f);
-        }
-
-        public float getFluidMultiplier() {
-            return this.fluidMultiplier.getOrDefault(this.inFluid, 1f);
         }
 
         @Override
         public PositionedStack getResult() {
-            int amount = getResultFluidAmount();
-            if (amount != this.lastResultAmount) {
-                this.lastResultAmount = amount;
-                this.resultTank = createTank(new FluidStack(this.resultFluid, amount), 127, 1);
-            }
-            return this.resultTank;
+            return this.result;
         }
 
-        public InnerVatRecipe(int energy, RecipeInput[] ingredients, FluidStack result) {
-            final List<ItemStack> inputsOne = new ArrayList<>();
-            final List<ItemStack> inputsTwo = new ArrayList<>();
+        public InnerVatRecipe(Object groupId, int energy, List<ItemStack> firstInputs, float firstMultiplier,
+                List<ItemStack> secondInputs, float secondMultiplier, FluidStack inFluid, float fluidMultiplier,
+                FluidStack resultFluid) {
+            this.groupId = groupId;
+            this.energy = energy;
+            this.firstMultiplier = firstMultiplier;
+            this.secondMultiplier = secondMultiplier;
 
-            for (RecipeInput input : ingredients) {
-                float multi = input.getMulitplier();
-
-                if (input.getInput() != null) {
-                    final List<ItemStack> equivs = getInputs(input);
-
-                    if (input.getSlotNumber() == 0) {
-                        inputsOne.addAll(equivs);
-
-                        for (ItemStack stack : equivs) {
-                            this.firstItemMultiplier.put(stack, multi);
-                        }
-                    } else if (input.getSlotNumber() == 1) {
-                        inputsTwo.addAll(equivs);
-
-                        for (ItemStack stack : equivs) {
-                            this.secondItemMultiplier.put(stack, multi);
-                        }
-                    }
-
-                } else if (input.getFluidInput() != null) {
-                    this.inFluid = input.getFluidInput();
-                    this.fluidMultiplier.put(this.inFluid, multi);
-                }
-
-            }
-
-            if (!inputsOne.isEmpty()) {
-                this.firstStack = new PositionedStack(inputsOne, 51, 1);
+            if (!firstInputs.isEmpty()) {
+                this.firstStack = new PositionedStack(firstInputs, 51, 1);
                 this.inputs.add(this.firstStack);
             }
 
-            if (!inputsTwo.isEmpty()) {
-                this.secondStack = new PositionedStack(inputsTwo, 100, 1);
+            if (!secondInputs.isEmpty()) {
+                this.secondStack = new PositionedStack(secondInputs, 100, 1);
                 this.inputs.add(this.secondStack);
             }
 
-            this.energy = energy;
-            this.resultFluid = result;
+            final float itemMultiplier = firstMultiplier * secondMultiplier;
 
-            if (this.inFluid != null) {
-                this.inTankIndex = this.inputs.size();
-                this.lastInputAmount = getInputFluidAmount();
-                this.inputs.add(createTank(new FluidStack(this.inFluid, this.lastInputAmount), 25, 1));
+            if (inFluid != null) {
+                this.inputs.add(createTank(inFluid, itemMultiplier, 25));
             }
 
-            this.lastResultAmount = getResultFluidAmount();
-            this.resultTank = createTank(new FluidStack(this.resultFluid, this.lastResultAmount), 127, 1);
+            this.result = createTank(resultFluid, itemMultiplier * fluidMultiplier, 127);
         }
 
-        private static PositionedStack.Tank createTank(FluidStack fluid, int x, int y) {
-            return new PositionedStack.Tank(fluid, x, y, 15, 47, FluidContainerRegistry.BUCKET_VOLUME * 8);
+        private static PositionedStack.Tank createTank(FluidStack fluid, float multiplier, int x) {
+            return new PositionedStack.Tank(
+                    new FluidStack(fluid, Math.round(FluidContainerRegistry.BUCKET_VOLUME * multiplier)),
+                    x,
+                    1,
+                    15,
+                    47,
+                    FluidContainerRegistry.BUCKET_VOLUME * 8);
         }
     }
 }
