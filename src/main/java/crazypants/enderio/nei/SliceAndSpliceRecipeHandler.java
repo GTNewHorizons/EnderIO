@@ -113,18 +113,6 @@ public class SliceAndSpliceRecipeHandler extends TemplateRecipeHandler {
         GuiDraw.drawString(energyString, 100, 57, ColorUtils.neiEnergyString.getColor(), false);
     }
 
-    public List<ItemStack> getInputs(RecipeInput input) {
-        List<ItemStack> result = new ArrayList<>();
-        result.add(input.getInput());
-        ItemStack[] equivs = input.getEquivelentInputs();
-        if (equivs != null) {
-            for (ItemStack st : equivs) {
-                result.add(st);
-            }
-        }
-        return result;
-    }
-
     public class SliceAndSpliceRecipe extends TemplateRecipeHandler.CachedRecipe {
 
         private final ArrayList<PositionedStack> input;
@@ -154,7 +142,7 @@ public class SliceAndSpliceRecipeHandler extends TemplateRecipeHandler {
             for (RecipeInput recipeInput : recipe.getInputs()) {
                 if (recipeInput != null) {
                     pos = ContainerSliceAndSplice.INPUT_SLOTS[recipeInput.getSlotNumber()];
-                    input.add(new PositionedStack(getInputs(recipeInput), pos.x - xOff, pos.y - yOff));
+                    input.add(new PositionedStack(recipeInput.getAllInputs(), pos.x - xOff, pos.y - yOff));
                 }
             }
             pos = ContainerSliceAndSplice.INPUT_SLOTS[6];
