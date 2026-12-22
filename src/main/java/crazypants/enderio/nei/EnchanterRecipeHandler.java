@@ -2,7 +2,6 @@ package crazypants.enderio.nei;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -23,7 +22,6 @@ import crazypants.enderio.machine.enchanter.EnchanterRecipe;
 import crazypants.enderio.machine.enchanter.EnchanterRecipeManager;
 import crazypants.enderio.machine.enchanter.GuiEnchanter;
 import crazypants.enderio.machine.enchanter.TileEnchanter;
-import crazypants.enderio.machine.recipe.RecipeInput;
 import crazypants.util.ColorUtils;
 
 public class EnchanterRecipeHandler extends TemplateRecipeHandler {
@@ -131,16 +129,6 @@ public class EnchanterRecipeHandler extends TemplateRecipeHandler {
 
     }
 
-    public List<ItemStack> getInputs(RecipeInput input) {
-        List<ItemStack> result = new ArrayList<>();
-        result.add(input.getInput());
-        ItemStack[] equivs = input.getEquivelentInputs();
-        if (equivs != null && equivs.length > 0) {
-            result.addAll(Arrays.asList(equivs));
-        }
-        return result;
-    }
-
     public class EnchanterRecipeNEI extends TemplateRecipeHandler.CachedRecipe {
 
         private final ArrayList<PositionedStack> input;
@@ -180,7 +168,7 @@ public class EnchanterRecipeHandler extends TemplateRecipeHandler {
             this.recipe = recipe;
             input = new ArrayList<>();
             input.add(new PositionedStack(new ItemStack(Items.writable_book), 22, 24));
-            input.add(new PositionedStack(getInputs(recipe.getInput()), 71, 24));
+            input.add(new PositionedStack(recipe.getInput().getAllInputs(), 71, 24));
 
             int maxLevel = recipe.getEnchantment().getMaxLevel();
             ItemStack[] outputItems = new ItemStack[maxLevel];

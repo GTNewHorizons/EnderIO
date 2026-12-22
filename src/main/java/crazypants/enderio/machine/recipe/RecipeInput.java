@@ -1,5 +1,9 @@
 package crazypants.enderio.machine.recipe;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -93,6 +97,16 @@ public class RecipeInput {
 
     public ItemStack[] getEquivelentInputs() {
         return null;
+    }
+
+    public List<ItemStack> getAllInputs() {
+        final List<ItemStack> result = new ArrayList<>();
+        result.add(this.input);
+        final ItemStack[] equivs = getEquivelentInputs();
+        if (equivs != null) {
+            result.addAll(Arrays.asList(equivs));
+        }
+        return result;
     }
 
     @Override
