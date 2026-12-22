@@ -140,18 +140,6 @@ public class SagMillRecipeHandler extends TemplateRecipeHandler {
         return currenttip;
     }
 
-    public List<ItemStack> getInputs(RecipeInput input) {
-        List<ItemStack> result = new ArrayList<>();
-        result.add(input.getInput());
-        ItemStack[] eq = input.getEquivelentInputs();
-        if (eq != null) {
-            for (ItemStack st : eq) {
-                result.add(st);
-            }
-        }
-        return result;
-    }
-
     public class MillRecipe extends TemplateRecipeHandler.CachedRecipe {
 
         protected int numTargetOuput;
@@ -205,7 +193,7 @@ public class SagMillRecipeHandler extends TemplateRecipeHandler {
             this.energy = energy;
 
             input = new ArrayList<>(2);
-            input.add(new PositionedStack(getInputs(ingredient), 74, 2));
+            input.add(new PositionedStack(ingredient.getAllInputs(), 74, 2));
 
             input.add(new PositionedStack(getBalls(), 116, 12));
 
