@@ -169,18 +169,6 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         }
     }
 
-    public List<ItemStack> getInputs(RecipeInput input) {
-        List<ItemStack> result = new ArrayList<>();
-        result.add(input.getInput());
-        ItemStack[] eq = input.getEquivelentInputs();
-        if (eq != null) {
-            for (ItemStack st : eq) {
-                result.add(st);
-            }
-        }
-        return result;
-    }
-
     private List<InnerVatRecipe> createRecipes(IRecipe recipe) {
         final Map<Float, List<ItemStack>> firstGroups = new LinkedHashMap<>();
         final Map<Float, List<ItemStack>> secondGroups = new LinkedHashMap<>();
@@ -190,10 +178,11 @@ public class VatRecipeHandler extends TemplateRecipeHandler {
         for (RecipeInput input : recipe.getInputs()) {
             if (input.getInput() != null) {
                 if (input.getSlotNumber() == 0) {
-                    firstGroups.computeIfAbsent(input.getMulitplier(), k -> new ArrayList<>()).addAll(getInputs(input));
+                    firstGroups.computeIfAbsent(input.getMulitplier(), k -> new ArrayList<>())
+                            .addAll(input.getAllInputs());
                 } else if (input.getSlotNumber() == 1) {
                     secondGroups.computeIfAbsent(input.getMulitplier(), k -> new ArrayList<>())
-                            .addAll(getInputs(input));
+                            .addAll(input.getAllInputs());
                 }
             } else if (input.getFluidInput() != null) {
                 inFluid = input.getFluidInput();
