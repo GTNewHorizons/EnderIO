@@ -1,13 +1,10 @@
 package crazypants.enderio.conduit.item.filter;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.oredict.OreDictionary;
@@ -23,7 +20,6 @@ import crazypants.enderio.conduit.gui.item.IItemFilterGui;
 import crazypants.enderio.conduit.item.IItemConduit;
 import crazypants.enderio.conduit.item.NetworkedInventory;
 import io.netty.buffer.ByteBuf;
-import io.netty.handler.codec.DecoderException;
 
 public class ExistingItemFilter implements IItemFilter {
 
@@ -33,9 +29,6 @@ public class ExistingItemFilter implements IItemFilter {
     boolean matchNBT = false;
     boolean sticky = false;
     private boolean blacklist = false;
-
-    /** Combined size limit for all items of a snapshot, same as vanilla's limit for a single tag. */
-    private static final long MAX_SNAPSHOT_SIZE = 2097152L;
 
     List<ItemStack> snapshot = null;
 
@@ -256,51 +249,17 @@ public class ExistingItemFilter implements IItemFilter {
         nbtRoot.setBoolean("blacklist", blacklist);
     }
 
+    /** Only the settings are sent, the server keeps its own snapshot. */
     @Override
     public void writeToByteBuf(ByteBuf buf) {
         NBTTagCompound settingsTag = new NBTTagCompound();
         writeSettingToNBT(settingsTag);
         NetworkUtil.writeNBTTagCompound(settingsTag, buf);
-        buf.writeInt(snapshot == null ? 0 : snapshot.size());
-        if (snapshot == null) {
-            return;
-        }
-        for (ItemStack item : snapshot) {
-            NBTTagCompound itemRoot = new NBTTagCompound();
-            item.writeToNBT(itemRoot);
-            NetworkUtil.writeNBTTagCompound(itemRoot, buf);
-        }
     }
 
     @Override
     public void readFromByteBuf(ByteBuf buf) {
-        NBTTagCompound settingsTag = NetworkUtil.readNBTTagCompound(buf);
-        readSettingsFromNBT(settingsTag);
-        int numItems = buf.readInt();
-        if (numItems == 0) {
-            snapshot = null;
-            return;
-        }
-        snapshot = new ArrayList<>();
-        NBTSizeTracker sizeTracker = new NBTSizeTracker(MAX_SNAPSHOT_SIZE);
-        for (int i = 0; i < numItems; i++) {
-            NBTTagCompound itemTag = readItemTag(buf, sizeTracker);
-            ItemStack item = ItemStack.loadItemStackFromNBT(itemTag);
-            if (item != null) {
-                snapshot.add(item);
-            }
-        }
-    }
-
-    /** Reads a tag written by {@link NetworkUtil#writeNBTTagCompound}. */
-    private static NBTTagCompound readItemTag(ByteBuf buf, NBTSizeTracker sizeTracker) {
-        byte[] compressed = new byte[buf.readShort()];
-        buf.readBytes(compressed);
-        try {
-            return CompressedStreamTools.func_152457_a(compressed, sizeTracker);
-        } catch (IOException e) {
-            throw new DecoderException(e);
-        }
+        readSettingsFromNBT(NetworkUtil.readNBTTagCompound(buf));
     }
 
     @Override

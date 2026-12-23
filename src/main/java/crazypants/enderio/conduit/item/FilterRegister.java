@@ -8,6 +8,7 @@ import crazypants.enderio.Log;
 import crazypants.enderio.conduit.item.filter.IItemFilter;
 import crazypants.enderio.conduit.item.filter.IItemFilterUpgrade;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 
 public class FilterRegister {
 
@@ -81,8 +82,7 @@ public class FilterRegister {
             filter.readFromByteBuf(buf);
             return filter;
         } catch (Exception e) {
-            Log.error("Could not read item filter with class name: " + className + " from ByteBuf Error: " + e);
-            return null;
+            throw new DecoderException("Could not read item filter with class name: " + className, e);
         }
     }
 
