@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
@@ -281,12 +282,15 @@ public class EnderLiquidConduitNetwork extends AbstractConduitNetwork<ILiquidCon
             this.conDir = conDir;
             conduitLoc = con.getLocation();
             tankDir = conDir.getOpposite();
-            externalTank = AbstractLiquidConduit
-                    .getExternalFluidHandler(con.getBundle().getWorld(), conduitLoc.getLocation(conDir));
             acceptsOuput = con.getConnectionMode(conDir).acceptsOutput();
         }
 
         public boolean isValid() {
+            World world = con.getBundle().getWorld();
+            BlockCoord loc = conduitLoc.getLocation(conDir);
+            externalTank = world.blockExists(loc.x, loc.y, loc.z)
+                    ? AbstractLiquidConduit.getExternalFluidHandler(world, loc)
+                    : null;
             return externalTank != null && con.getConnectionMode(conDir) != ConnectionMode.DISABLED;
         }
 

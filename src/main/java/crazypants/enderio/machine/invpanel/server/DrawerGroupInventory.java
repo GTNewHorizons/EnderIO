@@ -5,17 +5,21 @@ import net.minecraft.item.ItemStack;
 import com.jaquadro.minecraft.storagedrawers.api.storage.IDrawer;
 import com.jaquadro.minecraft.storagedrawers.api.storage.IDrawerGroup;
 
+import crazypants.enderio.conduit.item.NetworkedInventory;
+
 public class DrawerGroupInventory extends AbstractInventory {
 
+    final NetworkedInventory ni;
     final IDrawerGroup dg;
 
-    public DrawerGroupInventory(IDrawerGroup dg) {
+    public DrawerGroupInventory(NetworkedInventory ni, IDrawerGroup dg) {
+        this.ni = ni;
         this.dg = dg;
     }
 
     @Override
     int scanInventory(InventoryDatabaseServer db) {
-        int count = dg.getDrawerCount();
+        int count = ni.getInventoryRecheck() == dg ? dg.getDrawerCount() : 0;
         if (count == 0) {
             setEmpty(db);
             return 0;
@@ -40,7 +44,7 @@ public class DrawerGroupInventory extends AbstractInventory {
 
     @Override
     int extractItem(InventoryDatabaseServer db, ItemEntry entry, int slot, int count) {
-        if (slot >= dg.getDrawerCount()) {
+        if (ni.getInventoryRecheck() != dg || slot >= dg.getDrawerCount()) {
             return 0;
         }
         IDrawer drawer = dg.getDrawer(slot);

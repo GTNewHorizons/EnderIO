@@ -63,8 +63,8 @@ public class FilterRegister {
 
     private static IItemFilter loadFilterFromNbt(String className, NBTTagCompound tag) {
         try {
-            Class<?> clz = Class.forName(className);
-            IItemFilter filter = (IItemFilter) clz.newInstance();
+            Class<?> clz = Class.forName(className, false, FilterRegister.class.getClassLoader());
+            IItemFilter filter = clz.asSubclass(IItemFilter.class).newInstance();
             filter.readFromNBT(tag);
             return filter;
         } catch (Exception e) {
@@ -76,8 +76,8 @@ public class FilterRegister {
 
     private static IItemFilter loadFilterFromByteBuf(String className, ByteBuf buf) {
         try {
-            Class<?> clz = Class.forName(className);
-            IItemFilter filter = (IItemFilter) clz.newInstance();
+            Class<?> clz = Class.forName(className, false, FilterRegister.class.getClassLoader());
+            IItemFilter filter = clz.asSubclass(IItemFilter.class).newInstance();
             filter.readFromByteBuf(buf);
             return filter;
         } catch (Exception e) {
