@@ -73,8 +73,8 @@ public class InventoryDatabaseServer extends InventoryDatabase<ItemEntry> {
             if (pktGeneration != generation) {
                 return Collections.emptyList();
             }
-            int numIDs = cdi.readVariable();
-            ArrayList<ItemEntry> items = new ArrayList<>(numIDs);
+            int numIDs = Math.min(cdi.readVariable(), complexItems.size());
+            ArrayList<ItemEntry> items = new ArrayList<>();
             for (int i = 0; i < numIDs; i++) {
                 int dbIndex = cdi.readVariable();
                 if (dbIndex < complexItems.size()) {
