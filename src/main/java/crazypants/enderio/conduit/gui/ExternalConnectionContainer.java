@@ -12,6 +12,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.enderio.core.client.gui.widget.GhostBackgroundItemSlot;
@@ -27,6 +28,7 @@ import crazypants.enderio.conduit.item.SpeedUpgrade;
 import crazypants.enderio.conduit.item.filter.IItemFilter;
 import crazypants.enderio.machine.gui.IContainerWithTileEntity;
 import crazypants.enderio.network.PacketHandler;
+import crazypants.enderio.network.PacketUtil;
 
 public class ExternalConnectionContainer extends ContainerEnder<InventoryUpgrades> implements IContainerWithTileEntity {
 
@@ -188,6 +190,9 @@ public class ExternalConnectionContainer extends ContainerEnder<InventoryUpgrade
 
     @Override
     public ItemStack slotClick(int par1, int par2, int par3, EntityPlayer par4EntityPlayer) {
+        if (!te.getWorldObj().isRemote && !(isConduitThere() && ForgeHooks.canInteractWith(par4EntityPlayer, this))) {
+            return null;
+        }
         ItemStack st = par4EntityPlayer.inventory.getItemStack();
         setSpeedUpgradeSlotLimit(st);
         try {
@@ -282,6 +287,24 @@ public class ExternalConnectionContainer extends ContainerEnder<InventoryUpgrade
         }
 
         return copystack;
+    }
+
+    @Override
+    public boolean canInteractWith(EntityPlayer player) {
+        return super.canInteractWith(player) && player.worldObj == te.getWorldObj()
+                && PacketUtil.isInReach(player, te.xCoord, te.yCoord, te.zCoord)
+                && isConduitThere();
+    }
+
+    private boolean isConduitThere() {
+        World world = te.getWorldObj();
+        if (!world.blockExists(te.xCoord, te.yCoord, te.zCoord)
+                || world.getTileEntity(te.xCoord, te.yCoord, te.zCoord) != te) {
+            return false;
+        }
+        // The client makes a new conduit for every update of the block
+        return world.isRemote || itemConduit == null
+                || ((IConduitBundle) te).getConduit(IItemConduit.class) == itemConduit;
     }
 
     @Override

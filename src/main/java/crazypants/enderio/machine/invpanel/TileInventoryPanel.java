@@ -1,7 +1,11 @@
 package crazypants.enderio.machine.invpanel;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -58,6 +62,7 @@ public class TileInventoryPanel extends AbstractMachineEntity implements IFluidH
     private int guiSortMode;
     private String guiFilterString = "";
     private boolean guiSync;
+    private final Set<EntityPlayer> guiClosedBy = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final ArrayList<StoredCraftingRecipe> storedCraftingRecipes;
 
@@ -247,6 +252,16 @@ public class TileInventoryPanel extends AbstractMachineEntity implements IFluidH
         } else {
             markDirty();
         }
+    }
+
+    void onGuiClosed(EntityPlayer player) {
+        guiClosedBy.add(player);
+    }
+
+    /** True while it's open and once after closing it, that's when the client sends its settings */
+    boolean checkAndClearGuiClosed(EntityPlayer player) {
+        return guiClosedBy.remove(player) || player.openContainer instanceof InventoryPanelContainer container
+                && container.getInventoryPanel() == this;
     }
 
     public int getStoredCraftingRecipes() {
