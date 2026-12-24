@@ -22,7 +22,7 @@ import crazypants.enderio.gui.IconEIO;
 import crazypants.enderio.machine.transceiver.Channel;
 import crazypants.enderio.machine.transceiver.ChannelType;
 import crazypants.enderio.machine.transceiver.ClientChannelRegister;
-import crazypants.enderio.machine.transceiver.PacketAddRemoveChannel;
+import crazypants.enderio.machine.transceiver.PacketEditChannel;
 import crazypants.enderio.machine.transceiver.PacketSendRecieveChannel;
 import crazypants.enderio.machine.transceiver.TileTransceiver;
 import crazypants.enderio.network.PacketHandler;
@@ -276,7 +276,7 @@ public class ChannelTab implements ITabPanel {
         Channel c = channelList.getSelectedElement();
         if (c != null) {
             ClientChannelRegister.instance.removeChannel(c);
-            PacketHandler.INSTANCE.sendToServer(new PacketAddRemoveChannel(c, false));
+            PacketHandler.INSTANCE.sendToServer(new PacketEditChannel(c, false));
         }
     }
 
@@ -291,7 +291,7 @@ public class ChannelTab implements ITabPanel {
             c = new Channel(newChannelTF.getText(), type);
         }
         ClientChannelRegister.instance.addChannel(c);
-        PacketHandler.INSTANCE.sendToServer(new PacketAddRemoveChannel(c, true));
+        PacketHandler.INSTANCE.sendToServer(new PacketEditChannel(c, true));
         channelList.setSelection(c);
         newChannelTF.setText("");
     }

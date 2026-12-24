@@ -27,6 +27,7 @@ import crazypants.enderio.conduit.item.SpeedUpgrade;
 import crazypants.enderio.conduit.item.filter.IItemFilter;
 import crazypants.enderio.machine.gui.IContainerWithTileEntity;
 import crazypants.enderio.network.PacketHandler;
+import crazypants.enderio.network.PacketUtil;
 
 public class ExternalConnectionContainer extends ContainerEnder<InventoryUpgrades> implements IContainerWithTileEntity {
 
@@ -282,6 +283,12 @@ public class ExternalConnectionContainer extends ContainerEnder<InventoryUpgrade
         }
 
         return copystack;
+    }
+
+    @Override
+    public boolean canInteractWith(EntityPlayer player) {
+        return super.canInteractWith(player) && !te.isInvalid()
+                && PacketUtil.isInReach(player, te.xCoord, te.yCoord, te.zCoord);
     }
 
     @Override

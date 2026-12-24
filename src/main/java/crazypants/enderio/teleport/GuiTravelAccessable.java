@@ -102,7 +102,7 @@ public class GuiTravelAccessable extends GuiContainerBaseEIO {
 
     @Override
     protected void actionPerformed(GuiButton b) {
-        if (b.id >= 0) {
+        if (b == publicCB || b == privateCB || b == protectedCB) {
             privateCB.setSelected(b.id == ID_PRIVATE);
             protectedCB.setSelected(b.id == ID_PROTECTED);
             publicCB.setSelected(b.id == ID_PUBLIC);

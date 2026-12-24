@@ -9,6 +9,7 @@ import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import crazypants.enderio.network.PacketUtil;
 import io.netty.buffer.ByteBuf;
 
 public class PacketGuiSettings extends MessageTileEntity<TileInventoryPanel>
@@ -48,6 +49,8 @@ public class PacketGuiSettings extends MessageTileEntity<TileInventoryPanel>
     @Override
     public IMessage onMessage(PacketGuiSettings message, MessageContext ctx) {
         EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+        // The client sends this right after closing the GUI
+        if (!PacketUtil.isInReach(player, message.x, message.y, message.z)) return null;
         TileEntity te = player.worldObj.getTileEntity(message.x, message.y, message.z);
         if (te instanceof TileInventoryPanel) {
             TileInventoryPanel teInvPanel = (TileInventoryPanel) te;

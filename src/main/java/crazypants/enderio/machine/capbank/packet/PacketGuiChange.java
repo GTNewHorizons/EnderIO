@@ -5,6 +5,7 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import crazypants.enderio.machine.RedstoneControlMode;
 import crazypants.enderio.machine.capbank.TileCapBank;
 import crazypants.enderio.machine.capbank.network.ICapBankNetwork;
+import crazypants.enderio.network.PacketUtil;
 import io.netty.buffer.ByteBuf;
 
 public class PacketGuiChange extends PacketCapBank<PacketGuiChange, IMessage> {
@@ -45,6 +46,7 @@ public class PacketGuiChange extends PacketCapBank<PacketGuiChange, IMessage> {
 
     @Override
     protected IMessage handleMessage(TileCapBank te, PacketGuiChange message, MessageContext ctx) {
+        if (PacketUtil.isInvalidPacketForGui(ctx, te, getClass())) return null;
         ICapBankNetwork net = te.getNetwork();
         if (net == null) {
             return null;

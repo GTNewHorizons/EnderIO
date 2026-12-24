@@ -36,11 +36,8 @@ public class BlockTransceiver extends AbstractMachineBlock<TileTransceiver> {
                 PacketSendRecieveChannel.class,
                 PacketHandler.nextID(),
                 Side.SERVER);
-        PacketHandler.INSTANCE.registerMessage(
-                PacketAddRemoveChannel.class,
-                PacketAddRemoveChannel.class,
-                PacketHandler.nextID(),
-                Side.SERVER);
+        PacketHandler.INSTANCE
+                .registerMessage(PacketEditChannel.class, PacketEditChannel.class, PacketHandler.nextID(), Side.SERVER);
         PacketHandler.INSTANCE.registerMessage(
                 PacketAddRemoveChannel.class,
                 PacketAddRemoveChannel.class,
