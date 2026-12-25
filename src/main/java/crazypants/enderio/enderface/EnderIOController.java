@@ -54,8 +54,13 @@ public enum EnderIOController {
             return;
         }
         OpenedContainer opened = openedContainers.get(event.entityPlayer.getGameProfile().getId());
-        if (opened != null && opened.container == c) {
-            event.setResult(opened.canInteractWith(event.entityPlayer) ? Result.ALLOW : Result.DENY);
+        if (opened == null || opened.container != c) {
+            return;
+        }
+        if (!opened.isTargetPresent(event.entityPlayer)) {
+            event.setResult(Result.DENY);
+        } else if (opened.canInteractWith(event.entityPlayer)) {
+            event.setResult(Result.ALLOW);
         }
     }
 
@@ -110,11 +115,12 @@ public enum EnderIOController {
             return te != null ? te : world.getBlock(x, y, z);
         }
 
+        boolean isTargetPresent(EntityPlayer player) {
+            return player.worldObj == world && target != null && findTarget() == target;
+        }
+
         /** Applies the container's own checks as if the player was standing at the block. */
         boolean canInteractWith(EntityPlayer player) {
-            if (player.worldObj != world || target == null || findTarget() != target) {
-                return false;
-            }
             double posX = player.posX;
             double posY = player.posY;
             double posZ = player.posZ;
