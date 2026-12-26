@@ -1,10 +1,10 @@
 package crazypants.enderio.machine.transceiver;
 
+import java.util.Set;
+
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.nbt.NBTTagCompound;
 
 import com.enderio.core.common.network.MessageTileEntity;
-import com.enderio.core.common.network.NetworkUtil;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -17,7 +17,7 @@ public class PacketSendRecieveChannel extends MessageTileEntity<TileTransceiver>
 
     private boolean isSend;
     private boolean isAdd;
-    private Channel channel;
+    private ChannelPick pick;
 
     public PacketSendRecieveChannel() {}
 
@@ -25,7 +25,7 @@ public class PacketSendRecieveChannel extends MessageTileEntity<TileTransceiver>
         super(te);
         this.isSend = isSend;
         this.isAdd = isAdd;
-        this.channel = channel;
+        this.pick = new ChannelPick(channel);
     }
 
     @Override
@@ -33,9 +33,7 @@ public class PacketSendRecieveChannel extends MessageTileEntity<TileTransceiver>
         super.toBytes(buf);
         buf.writeBoolean(isSend);
         buf.writeBoolean(isAdd);
-        NBTTagCompound tag = new NBTTagCompound();
-        channel.writeToNBT(tag);
-        NetworkUtil.writeNBTTagCompound(tag, buf);
+        pick.write(buf);
     }
 
     @Override
@@ -43,8 +41,16 @@ public class PacketSendRecieveChannel extends MessageTileEntity<TileTransceiver>
         super.fromBytes(buf);
         isSend = buf.readBoolean();
         isAdd = buf.readBoolean();
-        NBTTagCompound tag = NetworkUtil.readNBTTagCompound(buf);
-        channel = Channel.readFromNBT(tag);
+        pick = new ChannelPick(buf);
+    }
+
+    /** Someone else's private channel can still be taken off, if the player has none of that name on here */
+    private static Channel findLinked(Set<Channel> linked, Channel channel) {
+        if (channel.isPublic() || linked.contains(channel)) return channel;
+        for (Channel other : linked) {
+            if (!other.isPublic() && channel.getName().equals(other.getName())) return other;
+        }
+        return channel;
     }
 
     @Override
@@ -52,7 +58,7 @@ public class PacketSendRecieveChannel extends MessageTileEntity<TileTransceiver>
         EntityPlayer player = ctx.getServerHandler().playerEntity;
         TileTransceiver tile = message.getTileEntity(player.worldObj);
         if (PacketUtil.isInvalidPacketForGui(ctx, tile, getClass())) return null;
-        Channel channel = message.channel;
+        Channel channel = message.pick.toChannel(player);
         boolean isSend = message.isSend;
         boolean isAdd = message.isAdd;
         if (channel != null) {
@@ -60,13 +66,13 @@ public class PacketSendRecieveChannel extends MessageTileEntity<TileTransceiver>
                 if (isAdd) {
                     tile.addSendChanel(channel);
                 } else {
-                    tile.removeSendChanel(channel);
+                    tile.removeSendChanel(findLinked(tile.getSendChannels(channel.getType()), channel));
                 }
             } else {
                 if (isAdd) {
                     tile.addRecieveChanel(channel);
                 } else {
-                    tile.removeRecieveChanel(channel);
+                    tile.removeRecieveChanel(findLinked(tile.getRecieveChannels(channel.getType()), channel));
                 }
             }
         }

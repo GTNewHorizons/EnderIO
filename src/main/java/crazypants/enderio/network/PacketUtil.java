@@ -11,6 +11,10 @@ import crazypants.enderio.machine.gui.IContainerWithTileEntity;
 
 public class PacketUtil {
 
+    public static boolean isInReach(EntityPlayer player, int x, int y, int z) {
+        return player.getDistanceSq(x + 0.5, y + 0.5, z + 0.5) <= 64;
+    }
+
     /**
      * Validates if TileEntity received from client is actually the one player is interacting with. It prevents
      * malicious user disturbing random machine settings etc.
