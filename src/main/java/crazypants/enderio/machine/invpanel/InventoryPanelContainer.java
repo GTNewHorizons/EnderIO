@@ -100,8 +100,9 @@ public class InventoryPanelContainer extends AbstractMachineContainer<TileInvent
                                     && containerIS.getItemDamage() > containerIS.getMaxDamage()) {
                                 MinecraftForge.EVENT_BUS.post(new PlayerDestroyItemEvent(player, containerIS));
                             } else {
-                                if (itemstack.getItem().doesContainerItemLeaveCraftingGrid(itemstack)) {
-                                    if (ItemUtil.doInsertItem(getInv(), 10, 20, itemstack) > 0) continue;
+                                if (containerIS != null
+                                        && itemstack.getItem().doesContainerItemLeaveCraftingGrid(itemstack)) {
+                                    if (ItemUtil.doInsertItem(getInv(), 10, 20, containerIS) > 0) continue;
                                     if (player.inventory.addItemStackToInventory(containerIS)) continue;
                                 }
                                 if (getInv().getStackInSlot(i) == null) {
