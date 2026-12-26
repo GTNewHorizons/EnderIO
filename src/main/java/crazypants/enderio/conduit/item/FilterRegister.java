@@ -67,7 +67,7 @@ public class FilterRegister {
             IItemFilter filter = clz.asSubclass(IItemFilter.class).newInstance();
             filter.readFromNBT(tag);
             return filter;
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             Log.error(
                     "Could not read item filter with class name: " + className + " from NBT: " + tag + " Error: " + e);
             return null;
@@ -80,7 +80,7 @@ public class FilterRegister {
             IItemFilter filter = clz.asSubclass(IItemFilter.class).newInstance();
             filter.readFromByteBuf(buf);
             return filter;
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             Log.error("Could not read item filter with class name: " + className + " from ByteBuf Error: " + e);
             return null;
         }

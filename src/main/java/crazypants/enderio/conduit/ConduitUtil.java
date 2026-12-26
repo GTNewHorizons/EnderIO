@@ -303,8 +303,9 @@ public class ConduitUtil {
         try {
             result = Class.forName(typeName, false, ConduitUtil.class.getClassLoader()).asSubclass(IConduit.class)
                     .newInstance();
-        } catch (Exception e) {
-            throw new RuntimeException("Could not create an instance of the conduit with name: " + typeName, e);
+        } catch (Exception | LinkageError e) {
+            Log.warn("Could not create an instance of the conduit with name: " + typeName + " Error: " + e);
+            return null;
         }
         result.readFromNBT(conduitBody, nbtVersion);
         return result;
