@@ -39,7 +39,7 @@ public class ExistingItemFilter implements IItemFilter {
         }
         if (snapshot != null) {
             return isStackInSnapshot(item) == !blacklist;
-        } else if (ni != null) {
+        } else if (ni != null && ni.getInventoryRecheck() != null) {
             return isStackInInventory(ni, item) == !blacklist;
         }
         return false;

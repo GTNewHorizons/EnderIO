@@ -282,11 +282,10 @@ public class NetworkedInventory {
     }
 
     public final void updateInventory() {
-        if (!world.blockExists(location.x, location.y, location.z)) {
-            return;
-        }
-        connectedChunk = world.getChunkFromBlockCoords(location.x, location.z);
-        TileEntity newTe = world.getTileEntity(location.x, location.y, location.z);
+        TileEntity newTe = world.blockExists(location.x, location.y, location.z)
+                ? world.getTileEntity(location.x, location.y, location.z)
+                : null;
+        connectedChunk = newTe == null ? null : world.getChunkFromBlockCoords(location.x, location.z);
         if (newTe != connectedTileEntity) {
             connectedTileEntity = newTe;
             ticHack = false;
@@ -441,7 +440,7 @@ public class NetworkedInventory {
         if (isInvalid()) {
             updateInventory();
         }
-        return isInvalid() ? null : inv;
+        return inv;
     }
 
     public int getInventorySide() {
