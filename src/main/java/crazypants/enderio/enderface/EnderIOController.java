@@ -44,7 +44,7 @@ public enum EnderIOController {
     @SubscribeEvent
     public void onContainerTick(PlayerOpenContainerEvent event) {
         Container c = event.entityPlayer.openContainer;
-        if (c == null || c instanceof ContainerPlayer) {
+        if (c == null || c instanceof ContainerPlayer || event.getResult() == Result.DENY) {
             return;
         }
         if (event.entityPlayer.worldObj.isRemote) {
