@@ -67,7 +67,7 @@ public class PacketOpenServerGUI implements IMessage, IMessageHandler<PacketOpen
                 (float) hitVec.zCoord);
         player.theItemInWorldManager.thisPlayerMP = player;
         if (c != player.openContainer) {
-            EnderIOController.INSTANCE.addContainer(player, player.openContainer);
+            EnderIOController.INSTANCE.addContainer(player, player.openContainer, message.x, message.y, message.z);
         } else {
             PacketHandler.INSTANCE.sendTo(new PacketLockClientContainer(), player);
         }
