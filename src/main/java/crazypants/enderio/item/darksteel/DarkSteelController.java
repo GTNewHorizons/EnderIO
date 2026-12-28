@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.particle.EntityReddustFX;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -17,6 +18,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -571,16 +573,62 @@ public class DarkSteelController {
             return;
         }
         PotionEffect effect = player.getActivePotionEffect(Potion.nightVision);
-        boolean hasNVUpgrade = isNightVisionUpgradeOrEnchEquipped(player);
-        boolean isNVUpgradeEnabled = isActive(player, Type.NIGHT_VISION);
-        if (hasNVUpgrade && isNVUpgradeEnabled) {
-            // only (re)apply effect if ours is missing or about to expire
-            if (effect == null || (effect.getIsAmbient() && effect.getDuration() < 220)) {
-                player.addPotionEffect(new PotionEffect(Potion.nightVision.getId(), 400, 0, true));
+        if (isActive(player, Type.NIGHT_VISION) && isNightVisionUpgradeOrEnchEquipped(player)) {
+            if (effect == null || effect.getDuration() < 220) {
+                PotionEffect external = null;
+                if (effect != null && !(effect instanceof HelmetNightVision)) {
+                    // Replace a fading effect without sending a removal packet before the new effect.
+                    player.getActivePotionEffects().remove(effect);
+                    external = effect;
+                }
+                player.addPotionEffect(new HelmetNightVision(external));
             }
-        } else if (effect != null && effect.getIsAmbient() && (hasNVUpgrade || isNVUpgradeEnabled)) {
-            // if our effect exists and the player removed the upgrade item or toggled it off (both can't be true here)
+        } else if (effect instanceof HelmetNightVision vision) {
             player.removePotionEffect(Potion.nightVision.getId());
+            if (vision.external != null) {
+                player.addPotionEffect(vision.external);
+            }
+        }
+    }
+
+    private static final class HelmetNightVision extends PotionEffect {
+
+        private PotionEffect external;
+
+        private HelmetNightVision(PotionEffect external) {
+            super(Potion.nightVision.getId(), 400, 0, true);
+            this.external = external;
+        }
+
+        @Override
+        public NBTTagCompound writeCustomPotionEffectToNBT(NBTTagCompound tag) {
+            // Vanilla reloads every effect as a plain PotionEffect. Only external time can outlive the helmet.
+            if (external != null) {
+                return external.writeCustomPotionEffectToNBT(tag);
+            }
+            super.writeCustomPotionEffectToNBT(tag);
+            tag.setInteger("Duration", 0);
+            return tag;
+        }
+
+        @Override
+        public void combine(PotionEffect other) {
+            // Keep the remaining time from other sources independent of the helmet's refresh cycle.
+            if (other instanceof HelmetNightVision) {
+                super.combine(other);
+            } else if (external == null) {
+                external = other;
+            } else {
+                external.combine(other);
+            }
+        }
+
+        @Override
+        public boolean onUpdate(EntityLivingBase entity) {
+            if (external != null && !external.onUpdate(entity)) {
+                external = null;
+            }
+            return super.onUpdate(entity);
         }
     }
 
