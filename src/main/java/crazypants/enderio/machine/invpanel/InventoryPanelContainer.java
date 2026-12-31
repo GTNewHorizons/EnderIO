@@ -163,6 +163,7 @@ public class InventoryPanelContainer extends AbstractMachineContainer<TileInvent
         super.onContainerClosed(player);
         if (!getInv().getWorldObj().isRemote) {
             ((TileInventoryPanel) getInv()).eventHandler = null;
+            getInventoryPanel().onGuiClosed(player);
         }
         removeChangeLog();
     }

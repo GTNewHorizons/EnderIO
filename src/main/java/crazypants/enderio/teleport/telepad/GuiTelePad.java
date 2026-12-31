@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.StatCollector;
-import net.minecraft.world.World;
 
 import org.lwjgl.opengl.GL11;
 
@@ -35,7 +34,6 @@ public class GuiTelePad extends GuiContainerBaseEIO implements IToggleableGui {
     ToggleTravelButton switchButton;
     GuiButton teleportButton;
 
-    private final World world;
     private final TileTelePad te;
 
     private final TextFieldEnder xTF;
@@ -53,9 +51,8 @@ public class GuiTelePad extends GuiContainerBaseEIO implements IToggleableGui {
 
     public static int SWITCH_X = 155, SWITCH_Y = 5;
 
-    public GuiTelePad(InventoryPlayer playerInv, TileTelePad te, World world) {
+    public GuiTelePad(InventoryPlayer playerInv, TileTelePad te) {
         super(new ContainerTelePad(playerInv, te), "telePad");
-        this.world = world;
         this.te = te;
         ySize += 34;
 
@@ -217,8 +214,6 @@ public class GuiTelePad extends GuiContainerBaseEIO implements IToggleableGui {
 
     @Override
     public void switchGui() {
-        mc.thePlayer
-                .openGui(EnderIO.instance, GuiHandler.GUI_ID_TELEPAD_TRAVEL, world, te.xCoord, te.yCoord, te.zCoord);
         PacketHandler.INSTANCE.sendToServer(new PacketOpenServerGui(te, GuiHandler.GUI_ID_TELEPAD_TRAVEL));
     }
 

@@ -14,6 +14,15 @@ public class ChannelRegister {
         return channels.get(type);
     }
 
+    /** Far more than anyone needs */
+    public boolean isFull() {
+        return channels.size() >= 4096;
+    }
+
+    public boolean isRegistered(Channel channel) {
+        return channel != null && getChannelsForType(channel.getType()).contains(channel);
+    }
+
     public void addChannel(Channel channel) {
         if (channel == null) {
             return;
