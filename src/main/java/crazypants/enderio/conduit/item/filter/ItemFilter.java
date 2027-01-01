@@ -26,6 +26,9 @@ import io.netty.buffer.ByteBuf;
 
 public class ItemFilter implements IInventory, IItemFilter {
 
+    /** Largest slot count of any filter; big filters had 30 slots before they were reduced to 24. */
+    private static final int MAX_ITEMS = 30;
+
     private static final boolean DEFAULT_BLACKLIST = false;
 
     private static final boolean DEFAULT_META = true;
@@ -300,7 +303,7 @@ public class ItemFilter implements IInventory, IItemFilter {
         sticky = nbtRoot.getBoolean("sticky");
         isAdvanced = nbtRoot.getBoolean("isAdvanced");
         fuzzyMode = FuzzyMode.values()[nbtRoot.getByte("fuzzyMode") & 255];
-        numItems = nbtRoot.getInteger("numItems");
+        numItems = Math.min(nbtRoot.getInteger("numItems"), MAX_ITEMS);
 
         if (numItems < 10 && isAdvanced) numItems = 10;
         else if (numItems < 5 && !isAdvanced) numItems = 5;

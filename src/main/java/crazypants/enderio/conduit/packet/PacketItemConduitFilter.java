@@ -7,11 +7,14 @@ import com.enderio.core.common.util.DyeColor;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import crazypants.enderio.Log;
 import crazypants.enderio.conduit.item.FilterRegister;
 import crazypants.enderio.conduit.item.IItemConduit;
+import crazypants.enderio.conduit.item.filter.ExistingItemFilter;
 import crazypants.enderio.conduit.item.filter.IItemFilter;
 import crazypants.util.ForgeDirections;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 
 public class PacketItemConduitFilter extends AbstractConduitPacket<IItemConduit>
         implements IMessageHandler<PacketItemConduitFilter, IMessage> {
@@ -25,6 +28,7 @@ public class PacketItemConduitFilter extends AbstractConduitPacket<IItemConduit>
 
     private IItemFilter inputFilter;
     private IItemFilter outputFilter;
+    private boolean unreadable;
 
     public PacketItemConduitFilter() {}
 
@@ -63,13 +67,18 @@ public class PacketItemConduitFilter extends AbstractConduitPacket<IItemConduit>
         priority = buf.readInt();
         colIn = DyeColor.VALUES[buf.readShort()];
         colOut = DyeColor.VALUES[buf.readShort()];
-        inputFilter = FilterRegister.readFilter(buf);
-        outputFilter = FilterRegister.readFilter(buf);
+        try {
+            inputFilter = FilterRegister.readFilter(buf);
+            outputFilter = FilterRegister.readFilter(buf);
+        } catch (DecoderException e) {
+            Log.error("Ignoring item conduit filter update: " + e + " " + e.getCause());
+            unreadable = true;
+        }
     }
 
     @Override
     public IMessage onMessage(PacketItemConduitFilter message, MessageContext ctx) {
-        if (isInvalidPacketForGui(message, ctx)) return null;
+        if (message.unreadable || isInvalidPacketForGui(message, ctx)) return null;
         IItemConduit conduit = message.getTileCasted(ctx);
         conduit.setSelfFeedEnabled(message.dir, message.loopMode);
         conduit.setRoundRobinEnabled(message.dir, message.roundRobin);
@@ -84,6 +93,10 @@ public class PacketItemConduitFilter extends AbstractConduitPacket<IItemConduit>
     }
 
     private void applyFilter(ForgeDirection dir, IItemConduit conduit, IItemFilter filter, boolean isInput) {
+        IItemFilter current = isInput ? conduit.getInputFilter(dir) : conduit.getOutputFilter(dir);
+        if (filter instanceof ExistingItemFilter && current instanceof ExistingItemFilter) {
+            ((ExistingItemFilter) filter).setSnapshot(((ExistingItemFilter) current).getSnapshot());
+        }
         if (isInput) {
             conduit.setInputFilter(dir, filter);
         } else {
