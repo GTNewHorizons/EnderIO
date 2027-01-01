@@ -458,8 +458,22 @@ public class InventoryPanelContainer extends AbstractMachineContainer<TileInvent
         return true;
     }
 
+    /**
+     * Items move from the crafting grid to the return area, or from the return area and player inventory to a single
+     * crafting grid slot.
+     */
+    private boolean isValidMove(int fromSlot, int toSlotStart, int toSlotEnd) {
+        if (fromSlot >= firstSlotCraftingGrid && fromSlot < endSlotCraftingGrid) {
+            return toSlotStart == firstSlotReturn && toSlotEnd == endSlotReturn;
+        }
+        return fromSlot >= firstSlotReturn && fromSlot < endHotBarSlot
+                && toSlotStart >= firstSlotCraftingGrid
+                && toSlotStart < endSlotCraftingGrid
+                && toSlotEnd == toSlotStart + 1;
+    }
+
     public boolean executeMoveItems(int fromSlot, int toSlotStart, int toSlotEnd, int amount) {
-        if ((fromSlot >= toSlotStart && fromSlot < toSlotEnd) || toSlotEnd <= toSlotStart || amount <= 0) {
+        if (!isValidMove(fromSlot, toSlotStart, toSlotEnd) || amount <= 0) {
             return false;
         }
 
