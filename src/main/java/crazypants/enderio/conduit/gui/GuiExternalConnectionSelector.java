@@ -7,7 +7,6 @@ import java.util.Set;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.Tessellator;
@@ -17,8 +16,6 @@ import net.minecraftforge.common.util.ForgeDirection;
 import com.enderio.core.client.render.ColorUtil;
 import com.enderio.core.common.util.BlockCoord;
 
-import crazypants.enderio.EnderIO;
-import crazypants.enderio.GuiHandler;
 import crazypants.enderio.conduit.IConduit;
 import crazypants.enderio.conduit.IConduitBundle;
 import crazypants.enderio.conduit.redstone.IInsulatedRedstoneConduit;
@@ -53,16 +50,7 @@ public class GuiExternalConnectionSelector extends GuiScreen {
     @Override
     protected void actionPerformed(GuiButton b) {
         ForgeDirection dir = ForgeDirections.DIRECTIONS[b.id];
-        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
-        BlockCoord loc = cb.getLocation();
         PacketHandler.INSTANCE.sendToServer(new PacketOpenConduitUI(cb.getEntity(), dir));
-        player.openGui(
-                EnderIO.instance,
-                GuiHandler.GUI_ID_EXTERNAL_CONNECTION_BASE + dir.ordinal(),
-                player.worldObj,
-                loc.x,
-                loc.y,
-                loc.z);
     }
 
     protected String getBlockNameForDirection(ForgeDirection direction) {
