@@ -42,7 +42,6 @@ public class GuiAugmentedTravelAccessible extends GuiTravelAccessable implements
 
     @Override
     public void switchGui() {
-        mc.thePlayer.openGui(EnderIO.instance, GuiHandler.GUI_ID_TELEPAD, world, te.xCoord, te.yCoord, te.zCoord);
         PacketHandler.INSTANCE.sendToServer(new PacketOpenServerGui(te, GuiHandler.GUI_ID_TELEPAD));
     }
 }

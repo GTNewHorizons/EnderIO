@@ -48,9 +48,12 @@ public class PacketGuiSettings extends MessageTileEntity<TileInventoryPanel>
     @Override
     public IMessage onMessage(PacketGuiSettings message, MessageContext ctx) {
         EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+        // The client sends this right after closing the GUI
+        if (!player.worldObj.blockExists(message.x, message.y, message.z)) {
+            return null;
+        }
         TileEntity te = player.worldObj.getTileEntity(message.x, message.y, message.z);
-        if (te instanceof TileInventoryPanel) {
-            TileInventoryPanel teInvPanel = (TileInventoryPanel) te;
+        if (te instanceof TileInventoryPanel teInvPanel && teInvPanel.checkAndClearGuiClosed(player)) {
             teInvPanel.setGuiParameter(message.sortMode, message.filterString, message.sync);
         }
         return null;
