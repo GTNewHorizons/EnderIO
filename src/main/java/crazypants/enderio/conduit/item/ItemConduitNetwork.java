@@ -189,7 +189,8 @@ public class ItemConduitNetwork extends AbstractConduitNetwork<IItemConduit, IIt
                 if (source.sendPriority != null) {
                     for (Target t : source.sendPriority) {
                         IItemFilter f = t.inv.con.getOutputFilter(t.inv.conDir);
-                        if (input == null || f == null || f.doesItemPassFilter(t.inv, input)) {
+                        if (t.inv.getInventoryRecheck() != null
+                                && (input == null || f == null || f.doesItemPassFilter(t.inv, input))) {
                             result.add(
                                     t.inv.getInventoryNameComponent()
                                             .appendText(" " + t.inv.location.chatString() + " ").appendSibling(
@@ -208,7 +209,7 @@ public class ItemConduitNetwork extends AbstractConduitNetwork<IItemConduit, IIt
     public List<IChatComponent> getInputSourcesFor(IItemConduit con, ForgeDirection dir, ItemStack input) {
         List<IChatComponent> result = new ArrayList<>();
         for (NetworkedInventory inv : inventories) {
-            if (inv.hasTarget(con, dir)) {
+            if (inv.hasTarget(con, dir) && inv.getInventoryRecheck() != null) {
                 IItemFilter f = inv.con.getInputFilter(inv.conDir);
                 if (input == null || f == null || f.doesItemPassFilter(inv, input)) {
                     result.add(inv.getInventoryNameComponent().appendText(" " + inv.location.chatString()));

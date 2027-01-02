@@ -40,7 +40,7 @@ public abstract class InventoryFactory {
         AbstractInventory create(NetworkedInventory ni) {
             ISidedInventory inv = ni.getInventory();
             if (inv instanceof IDeepStorageUnit) {
-                return new DSUInventory((IDeepStorageUnit) inv);
+                return new DSUInventory(ni, (IDeepStorageUnit) inv);
             }
             return null;
         }
@@ -52,7 +52,7 @@ public abstract class InventoryFactory {
         AbstractInventory create(NetworkedInventory ni) {
             ISidedInventory inv = ni.getInventory();
             if (inv instanceof IDrawerGroup) {
-                return new DrawerGroupInventory((IDrawerGroup) inv);
+                return new DrawerGroupInventory(ni, (IDrawerGroup) inv);
             }
             return null;
         }

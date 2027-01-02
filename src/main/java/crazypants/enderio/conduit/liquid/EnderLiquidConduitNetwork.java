@@ -1,11 +1,15 @@
 package crazypants.enderio.conduit.liquid;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
@@ -272,6 +276,8 @@ public class EnderLiquidConduitNetwork extends AbstractConduitNetwork<ILiquidCon
         AbstractEnderLiquidConduit con;
         ForgeDirection conDir;
         IFluidHandler externalTank;
+        // Weak so that an idle network does not keep an unloaded chunk in memory
+        private WeakReference<Chunk> externalChunk;
         ForgeDirection tankDir;
         BlockCoord conduitLoc;
         boolean acceptsOuput;
@@ -281,13 +287,30 @@ public class EnderLiquidConduitNetwork extends AbstractConduitNetwork<ILiquidCon
             this.conDir = conDir;
             conduitLoc = con.getLocation();
             tankDir = conDir.getOpposite();
-            externalTank = AbstractLiquidConduit
-                    .getExternalFluidHandler(con.getBundle().getWorld(), conduitLoc.getLocation(conDir));
             acceptsOuput = con.getConnectionMode(conDir).acceptsOutput();
         }
 
         public boolean isValid() {
+            if (externalTank == null || ((TileEntity) externalTank).isInvalid() || !isExternalChunkLoaded()) {
+                updateExternalTank();
+            }
             return externalTank != null && con.getConnectionMode(conDir) != ConnectionMode.DISABLED;
+        }
+
+        private boolean isExternalChunkLoaded() {
+            // Unloading a chunk does not invalidate its tile entities
+            Chunk chunk = externalChunk.get();
+            return chunk != null && chunk.isChunkLoaded;
+        }
+
+        private void updateExternalTank() {
+            World world = con.getBundle().getWorld();
+            BlockCoord loc = conduitLoc.getLocation(conDir);
+            externalTank = world.blockExists(loc.x, loc.y, loc.z)
+                    ? AbstractLiquidConduit.getExternalFluidHandler(world, loc)
+                    : null;
+            externalChunk = externalTank == null ? null
+                    : new WeakReference<>(world.getChunkFromBlockCoords(loc.x, loc.z));
         }
 
         @Override

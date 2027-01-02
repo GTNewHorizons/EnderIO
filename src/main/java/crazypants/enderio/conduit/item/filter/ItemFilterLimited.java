@@ -80,7 +80,7 @@ public class ItemFilterLimited extends ItemFilter {
     }
 
     public int getInsertLimit(ISidedInventory inv, ItemStack item) {
-        if (item == null || item.getItem() == null) {
+        if (inv == null || item == null || item.getItem() == null) {
             return 0;
         }
         int count = 0;
@@ -103,7 +103,9 @@ public class ItemFilterLimited extends ItemFilter {
 
     @Override
     public boolean doesItemPassFilter(NetworkedInventory inv, ItemStack item) {
-        return isValid() && itemMatched(item) && doesCountPassFilter(getInsertLimit(inv.getInventory(), item));
+        return inv != null && isValid()
+                && itemMatched(item)
+                && doesCountPassFilter(getInsertLimit(inv.getInventoryRecheck(), item));
 
     }
 

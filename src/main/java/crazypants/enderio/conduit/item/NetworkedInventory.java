@@ -17,6 +17,7 @@ import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.enderio.core.common.util.BlockCoord;
@@ -47,6 +48,7 @@ public class NetworkedInventory {
     int tickDeficit;
 
     private TileEntity connectedTileEntity;
+    private Chunk connectedChunk;
 
     // Hack for TiC crafting station not working correctly when setting output slot to null
     boolean ticHack = false;
@@ -70,7 +72,8 @@ public class NetworkedInventory {
     }
 
     public boolean isInvalid() {
-        return connectedTileEntity == null || connectedTileEntity.isInvalid();
+        // Unloading a chunk does not invalidate its tile entities
+        return connectedTileEntity == null || connectedTileEntity.isInvalid() || !connectedChunk.isChunkLoaded;
     }
 
     public boolean hasTarget(IItemConduit conduit, ForgeDirection dir) {
@@ -279,7 +282,10 @@ public class NetworkedInventory {
     }
 
     public final void updateInventory() {
-        TileEntity newTe = world.getTileEntity(location.x, location.y, location.z);
+        TileEntity newTe = world.blockExists(location.x, location.y, location.z)
+                ? world.getTileEntity(location.x, location.y, location.z)
+                : null;
+        connectedChunk = newTe == null ? null : world.getChunkFromBlockCoords(location.x, location.z);
         if (newTe != connectedTileEntity) {
             connectedTileEntity = newTe;
             ticHack = false;

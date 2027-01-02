@@ -64,11 +64,11 @@ public class FilterRegister {
 
     private static IItemFilter loadFilterFromNbt(String className, NBTTagCompound tag) {
         try {
-            Class<?> clz = Class.forName(className);
-            IItemFilter filter = (IItemFilter) clz.newInstance();
+            Class<?> clz = Class.forName(className, false, FilterRegister.class.getClassLoader());
+            IItemFilter filter = clz.asSubclass(IItemFilter.class).newInstance();
             filter.readFromNBT(tag);
             return filter;
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             Log.error(
                     "Could not read item filter with class name: " + className + " from NBT: " + tag + " Error: " + e);
             return null;
@@ -77,11 +77,11 @@ public class FilterRegister {
 
     private static IItemFilter loadFilterFromByteBuf(String className, ByteBuf buf) {
         try {
-            Class<?> clz = Class.forName(className);
-            IItemFilter filter = (IItemFilter) clz.newInstance();
+            Class<?> clz = Class.forName(className, false, FilterRegister.class.getClassLoader());
+            IItemFilter filter = clz.asSubclass(IItemFilter.class).newInstance();
             filter.readFromByteBuf(buf);
             return filter;
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             throw new DecoderException("Could not read item filter with class name: " + className, e);
         }
     }
